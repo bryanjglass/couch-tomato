@@ -6,6 +6,25 @@ on:
   pull_request:
 
 jobs:
+  platform:
+    name: platform
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Smoke test against a local Worker
+        run: |
+          npx wrangler dev --port 8787 > wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8787/api/health && break; sleep 1; done
+          npm run smoke || { cat wrangler.log; exit 1; }
+
   game:
     name: ${{ matrix.game }}
     runs-on: ubuntu-latest

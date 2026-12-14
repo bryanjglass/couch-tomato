@@ -1,0 +1,27 @@
+{
+  "name": "couch-tomato",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Couch Tomato — a party game collection for the TV and everyone's phones",
+  "scripts": {
+    "dev:server": "wrangler dev --port 8787 --ip 0.0.0.0",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p server/worker/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke": "node scripts/smoke.mjs",
+    "deploy:server": "wrangler deploy"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261117.1",
+    "typescript": "5.9",
+    "vitest": "^3.2.7",
+    "wrangler": "^4.164.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

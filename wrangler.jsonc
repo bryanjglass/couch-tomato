@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "couch-tomato",
+  "main": "server/worker/index.ts",
+  "compatibility_date": "2025-09-01",
+  "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "PartyRoomObject" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartyRoomObject"] }],
+  "vars": {
+    // Comma-separated list of origins allowed to create rooms / open sockets.
+    // "*" allows any origin. In production set it to the site's origin.
+    "ALLOWED_ORIGINS": "*"
+  }
+}
