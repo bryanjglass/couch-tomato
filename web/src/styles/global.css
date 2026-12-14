@@ -1,0 +1,22 @@
+/*
+ * The only unscoped CSS in the app. Everything else is confined to a wrapper
+ * (.ct-shell, .ct-fib, …) by web/build/scope-css.ts so that the shell and
+ * each game can bring a complete stylesheet without clashing.
+ */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #160f2e;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A game's wrappers stand in for <html> and <body>: give them the page's height. */
+.ct-scope,
+.ct-scope-body {
+  min-height: 100dvh;
+}

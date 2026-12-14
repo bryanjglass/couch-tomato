@@ -4,10 +4,11 @@ A party game collection for the TV and everyone's phones. Players join once,
 the host picks a game, and when it ends the host can start a different game
 with the same players.
 
-> **Status: phase 2 of 6.** The shared party room is built and runs Fib
-> Factory and The Betting Game back to back with the same players. There is
-> no combined web app yet (phase 3), so today it is exercised by tests and a
-> smoke script; the four original apps under `games/` still run on their own.
+> **Status: phase 3 of 6.** One web app now covers the whole evening: create
+> or join a party, pick a game, play it, then pick another with the same
+> players. Fib Factory and The Betting Game are in; Closest Wins and Who Said
+> That are next (phase 4). Nothing is deployed yet, and the four original apps
+> under `games/` still run on their own.
 
 ## Layout
 
@@ -19,6 +20,10 @@ with the same players.
 | `server/party/module.ts` | `GameModule`: the contract a game implements to run in a party |
 | `server/games/` | One adapter per ported game, wrapping the engine under `games/` unchanged |
 | `server/worker/` | Cloudflare Worker router and the Durable Object adapter |
+| `web/` | The web app: landing page, party lobby and game picker, and the frame each game's screens load in |
+| `web/src/games/` | One folder per ported game: its entry point and a stand-in for the game's own store |
+| `web/build/` | Build plugins that keep each game's stylesheet to itself |
+| `e2e/` | Browser test: one party plays two games back to back |
 | `tests/` | Platform tests (fake sockets, fake clock, simulated hibernation) |
 | `games/` | The four original games, each a complete project |
 
@@ -26,9 +31,29 @@ with the same players.
 npm ci
 npm run typecheck
 npm test              # platform tests
-npm run dev:server    # Worker on :8787
+npm run dev           # Worker on :8787 and the web app on :5173
 npm run smoke         # plays two games over real WebSockets against :8787
+npm run build         # web app into dist/
+npm run test:e2e      # browser test against the built app and a local Worker
 ```
+
+Pages are `#/host/CODE` (the host's controls), `#/tv/CODE` (the big screen)
+and `#/play/CODE` (phones).
+
+### How a game's screens run inside the web app
+
+Each game's React screens are used as they are, straight from `games/`. Two
+build steps in `web/build/` make that possible:
+
+- **Store swap.** A game's screens import that game's own store. The build
+  replaces that one module with a stand-in from `web/src/games/<game>/store.ts`
+  that reads from the party connection and sends actions through it.
+- **Scoped styles.** Each stylesheet is compiled with the Tailwind version its
+  game was written for, then every rule is confined to a wrapper class
+  (`.ct-shell`, `.ct-fib`, `.ct-betting`) and its animations renamed, so the
+  games and the shell cannot restyle each other.
+
+Games are loaded on demand, the first time one is opened.
 
 ### How a party works
 
@@ -97,7 +122,7 @@ tests every game.
 2. **Platform core** — party room, envelope protocol and roster; port
    Fib Factory and The Betting Game (one from each code family). ✅
 3. **Shell client** — landing/join, party lobby with game picker, and the
-   "play something else" handoff at game over.
+   "play something else" handoff at game over. ✅
 4. **Port the other two** — Closest Wins and Who Said That.
 5. **Harden and ship** — E2E test playing two games back to back with the same
    players, reconnect tests across a game switch, single Worker + Pages deploy.

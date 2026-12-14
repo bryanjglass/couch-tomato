@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-night: #160f2e;
+  --color-panel: #231a4a;
+  --color-line: #3a2e6e;
+  --color-tomato: #ff5a3c;
+  --color-leaf: #3ddc84;
+  --color-sun: #ffc93c;
+  --color-cream: #fff5e1;
+
+  --font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
+  --font-body: 'Nunito', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.85); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+body {
+  color: var(--color-cream);
+  font-family: var(--font-body);
+  font-weight: 700;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bg-party {
+  background:
+    radial-gradient(ellipse 70% 50% at 10% 0%, rgb(255 90 60 / 0.22), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgb(61 220 132 / 0.14), transparent 60%),
+    var(--color-night);
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Avoid iOS zoom-on-focus: inputs must be at least 16px. */
+input {
+  font-size: max(16px, 1em);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-sun);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
