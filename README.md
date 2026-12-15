@@ -7,7 +7,7 @@ with the same players.
 > **Status: phase 3 of 6.** One web app now covers the whole evening: create
 > or join a party, pick a game, play it, then pick another with the same
 > players. Fib Factory and The Betting Game are in; Closest Wins and Who Said
-> That are next (phase 4). Nothing is deployed yet, and the four original apps
+> That are next (phase 4). It deploys as a single Cloudflare Worker (see Deploying), and the four original apps
 > under `games/` still run on their own.
 
 ## Layout
@@ -34,8 +34,22 @@ npm test              # platform tests
 npm run dev           # Worker on :8787 and the web app on :5173
 npm run smoke         # plays two games over real WebSockets against :8787
 npm run build         # web app into dist/
-npm run test:e2e      # browser test against the built app and a local Worker
+npm run test:e2e      # browser test against the built app served by a local Worker
+npm start             # the app exactly as deployed, on :8787
 ```
+
+### Deploying
+
+One Cloudflare Worker serves both the web app and the API, so there is one
+address and nothing to configure between them.
+
+- **By hand:** `npx wrangler login`, then `npm run deploy`. Wrangler prints
+  the site's address.
+- **On push:** every push to `main` that passes the platform checks is
+  deployed by the `deploy` job in CI, once the repository has two secrets
+  (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` (a
+  token made from Cloudflare's "Edit Cloudflare Workers" template) and
+  `CLOUDFLARE_ACCOUNT_ID`. Without them the job skips with a notice.
 
 Pages are `#/host/CODE` (the host's controls), `#/tv/CODE` (the big screen)
 and `#/play/CODE` (phones).

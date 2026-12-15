@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
     "smoke": "node scripts/smoke.mjs",
-    "deploy:server": "wrangler deploy"
+    "start": "vite build && wrangler dev --port 8787 --assets dist",
+    "deploy": "vite build && wrangler deploy --assets dist"
   },
   "dependencies": {
     "@fontsource/bungee": "^5.3.1",
