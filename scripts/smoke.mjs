@@ -9,10 +9,13 @@ const wsBase = base.replace(/^http/, 'ws');
 
 function client(code, name) {
   const ws = new WebSocket(`${wsBase}/api/rooms/${code}/ws`);
-  const c = { name, ws, state: null, token: null, errors: [], waiters: [] };
+  const c = { name, ws, state: null, states: 0, token: null, errors: [], waiters: [] };
   ws.addEventListener('message', (ev) => {
     const msg = JSON.parse(ev.data);
-    if (msg.type === 'state') c.state = msg;
+    if (msg.type === 'state') {
+      c.state = msg;
+      c.states++;
+    }
     if (msg.type === 'joined') c.token = msg.token;
     if (msg.type === 'error') c.errors.push(msg);
     c.waiters = c.waiters.filter((w) => !w(msg));
@@ -47,6 +50,20 @@ const assert = (ok, what) => {
 };
 const settle = () => new Promise((res) => setTimeout(res, 50));
 
+/**
+ * Run `actions` game moves and wait until every client has seen the state
+ * that follows each one, so the next decision is never made on a stale view.
+ */
+async function moves(clients, actions, run) {
+  const before = clients.map((c) => c.states);
+  await run();
+  for (let i = 0; i < 100; i++) {
+    if (clients.every((c, n) => c.states >= before[n] + actions)) return;
+    await settle();
+  }
+  throw new Error('FAILED: clients did not receive the new state');
+}
+
 const created = await (await fetch(`${base}/api/rooms`, { method: 'POST' })).json();
 console.log(`room ${created.code}`);
 
@@ -63,24 +80,29 @@ for (const p of players) {
 await settle();
 assert(tv.state.party.players.length === 3 && tv.state.party.game === null, 'three players in the party lobby');
 const ids = tv.state.party.players.map((p) => p.id);
+const table = [host, tv, ...players];
 
 // --- Fib Factory ---
 await host.party({ type: 'selectGame', game: 'fib-factory' });
 await host.play('fib-factory', { type: 'host', action: { kind: 'updateSettings', settings: { questionCount: 5 } } });
-await host.play('fib-factory', { type: 'host', action: { kind: 'start' } });
+await moves(table, 1, () => host.play('fib-factory', { type: 'host', action: { kind: 'start' } }));
 for (let guard = 0; guard < 200; guard++) {
   await settle();
   const view = host.state.game.view;
   if (view.phase === 'gameOver') break;
   if (view.phase === 'submission') {
-    for (const p of players) await p.play('fib-factory', { type: 'submitFib', text: `fib ${p.name} ${view.round}` });
+    await moves(table, 3, async () => {
+      for (const p of players) await p.play('fib-factory', { type: 'submitFib', text: `fib ${p.name} ${view.round}` });
+    });
   } else if (view.phase === 'voting') {
-    for (const p of players) {
-      const v = p.state.game.view;
-      await p.play('fib-factory', { type: 'vote', choiceId: v.ballot.find((b) => b.id !== v.me.ownBallotId).id });
-    }
+    await moves(table, 3, async () => {
+      for (const p of players) {
+        const v = p.state.game.view;
+        await p.play('fib-factory', { type: 'vote', choiceId: v.ballot.find((b) => b.id !== v.me.ownBallotId).id });
+      }
+    });
   } else {
-    await host.play('fib-factory', { type: 'host', action: { kind: 'advance' } });
+    await moves(table, 1, () => host.play('fib-factory', { type: 'host', action: { kind: 'advance' } }));
   }
 }
 assert(tv.state.party.game.stage === 'over', 'Fib Factory played to the final results');
@@ -91,20 +113,24 @@ await host.party({ type: 'selectGame', game: 'betting-game' });
 await settle();
 assert(JSON.stringify(tv.state.game.view.players.map((p) => p.id)) === JSON.stringify(ids), 'same player ids seated in the next game');
 await host.play('betting-game', { type: 'configure', config: { rounds: 5 } });
-await host.play('betting-game', { type: 'start' });
+await moves(table, 1, () => host.play('betting-game', { type: 'start' }));
 for (let guard = 0; guard < 200; guard++) {
   await settle();
   const view = host.state.game.view;
   if (view.phase === 'gameOver') break;
   if (view.phase === 'betting') {
-    for (const [i, p] of players.entries()) {
-      await p.play('betting-game', { type: 'lockBet', round: view.round.number, dealId: view.round.dealId, choice: i, wager: 100 });
-    }
-  } else {
-    await host.play('betting-game', {
-      type: 'advance',
-      from: { phase: view.phase, round: view.round.number, dealId: view.round.dealId },
+    await moves(table, 3, async () => {
+      for (const [i, p] of players.entries()) {
+        await p.play('betting-game', { type: 'lockBet', round: view.round.number, dealId: view.round.dealId, choice: i, wager: 100 });
+      }
     });
+  } else {
+    await moves(table, 1, () =>
+      host.play('betting-game', {
+        type: 'advance',
+        from: { phase: view.phase, round: view.round.number, dealId: view.round.dealId },
+      }),
+    );
   }
 }
 assert(tv.state.party.game.stage === 'over', 'The Betting Game played to the final results');
